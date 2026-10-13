@@ -10,6 +10,7 @@ import {
   Warehouse,
 } from "lucide-react";
 import { AdminStats } from "@/components/admin/AdminStats";
+import { CategoryManager } from "@/components/admin/CategoryManager";
 import { SiteContentForm } from "@/components/admin/SiteContentForm";
 import { StoreSettingsForm } from "@/components/admin/StoreSettingsForm";
 import { WheelPrizeSettings } from "@/components/admin/WheelPrizeSettings";
@@ -198,11 +199,12 @@ export default function AdminPage() {
         )}
 
         {tab === "inventario" && (
-          <section>
-            <h2 className="font-display mb-4 text-2xl font-bold text-forest">
+          <section className="space-y-6">
+            <h2 className="font-display text-2xl font-bold text-forest">
               Inventario
             </h2>
             <ProductTable />
+            <CategoryManager />
           </section>
         )}
 

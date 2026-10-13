@@ -1,39 +1,42 @@
-import Link from "next/link";
-import { Dumbbell, Flower2, Pill, Salad } from "lucide-react";
-import type { Category } from "@/types";
-import { Reveal } from "@/components/ui/Reveal";
+"use client";
 
-const items: Array<{
-  category: Category;
-  title: string;
+import { useMemo } from "react";
+import Link from "next/link";
+import { Dumbbell, Flower2, Leaf, Pill, Salad } from "lucide-react";
+import { Reveal } from "@/components/ui/Reveal";
+import { useStore } from "@/store/useStore";
+import { getAllCategories, sameCategory } from "@/lib/categories";
+
+const MAX_ITEMS = 8;
+
+// Presentación de las categorías originales. Las que crea el admin usan la
+// imagen de uno de sus productos y un ícono genérico.
+const presets: Array<{
+  category: string;
   description: string;
   icon: typeof Pill;
   image: string;
 }> = [
   {
     category: "Suplementos",
-    title: "Suplementos",
     description: "Adaptógenos, omega y apoyo diario",
     icon: Salad,
     image: "/categorias/suplementos.png",
   },
   {
     category: "Vitaminas",
-    title: "Vitaminas",
     description: "Defensas y energía esencial",
     icon: Pill,
     image: "/categorias/vitaminas.png",
   },
   {
     category: "Cosmética Natural",
-    title: "Cosmética Natural",
     description: "Cuidado botánico sin agresivos",
     icon: Flower2,
     image: "/categorias/cosmetica-natural.png",
   },
   {
     category: "Proteínas",
-    title: "Proteínas",
     description: "Rendimiento y recuperación",
     icon: Dumbbell,
     image: "/categorias/proteinas.png",
@@ -41,6 +44,31 @@ const items: Array<{
 ];
 
 export function Categories() {
+  const products = useStore((s) => s.products);
+  const stored = useStore((s) => s.categories);
+
+  const items = useMemo(
+    () =>
+      getAllCategories(products, stored)
+        .slice(0, MAX_ITEMS)
+        .map((category) => {
+          const preset = presets.find((p) => sameCategory(p.category, category));
+          const inCategory = products.filter((p) => sameCategory(p.category, category));
+          return {
+            category,
+            title: category,
+            description:
+              preset?.description ??
+              `${inCategory.length} producto${inCategory.length === 1 ? "" : "s"}`,
+            icon: preset?.icon ?? Leaf,
+            image: preset?.image ?? inCategory.find((p) => p.image)?.image ?? "",
+          };
+        }),
+    [products, stored]
+  );
+
+  if (items.length === 0) return null;
+
   return (
     <section className="leaf-pattern">
       <div className="mx-auto max-w-7xl px-4 py-16 md:px-6 md:py-20">
@@ -65,8 +93,12 @@ export function Categories() {
                   className="group relative block h-full overflow-hidden rounded-2xl border border-white/45 transition hover:shadow-xl hover:shadow-forest/20"
                 >
                   <div
-                    className="absolute inset-0 bg-cover bg-center transition duration-500 group-hover:scale-110"
-                    style={{ backgroundImage: `url('${item.image}')` }}
+                    className="absolute inset-0 bg-leaf bg-cover bg-center transition duration-500 group-hover:scale-110"
+                    style={
+                      item.image
+                        ? { backgroundImage: `url(${JSON.stringify(item.image)})` }
+                        : undefined
+                    }
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-forest via-forest/55 to-forest/10" />
                   <div className="relative flex min-h-[300px] flex-col justify-end p-6 text-white">

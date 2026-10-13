@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type {
   CartItem,
+  Category,
   Order,
   OrderStatus,
   Product,
@@ -14,11 +15,14 @@ import type {
 import { defaultSiteContent, mergeSiteContent } from "@/lib/site-content";
 import { defaultStoreInfo } from "@/lib/store-settings";
 import { WHEEL_PRIZES, type WheelPrize } from "@/lib/wheel";
+import { sameCategory } from "@/lib/categories";
 
 interface StoreState {
   products: Product[];
   productsLoading: boolean;
   productsError: string | null;
+  // Lista de categorías guardada por el admin; null = usar las base.
+  categories: Category[] | null;
   cart: CartItem[];
   lastOrder: Order | null;
   orders: Order[];
@@ -71,6 +75,13 @@ interface StoreState {
     updates: Partial<Product>
   ) => Promise<{ ok: boolean; message?: string; product?: Product }>;
   deleteProduct: (id: string) => Promise<{ ok: boolean; message?: string }>;
+  fetchCategories: () => Promise<void>;
+  createCategory: (name: string) => Promise<SaveResult>;
+  renameCategory: (from: string, to: string) => Promise<SaveResult & { moved?: number }>;
+  deleteCategory: (
+    name: string,
+    moveTo?: string
+  ) => Promise<SaveResult & { moved?: number }>;
   confirmOrder: (shipping: ShippingInfo) => Order;
   updateOrderStatus: (id: string, status: OrderStatus) => Promise<SaveResult>;
 }
@@ -115,6 +126,7 @@ export const useStore = create<StoreState>()(
       products: [],
       productsLoading: false,
       productsError: null,
+      categories: null,
       cart: [],
       lastOrder: null,
       orders: [],
@@ -412,6 +424,70 @@ export const useStore = create<StoreState>()(
         }
       },
 
+      fetchCategories: async () => {
+        try {
+          const res = await fetch("/api/categories", { cache: "no-store" });
+          const data = await res.json();
+          if (data.ok) set({ categories: data.categories ?? null });
+        } catch {
+          // Sin servidor se mantiene la copia guardada en el navegador.
+        }
+      },
+
+      createCategory: async (name) => {
+        const result = await sendJson("/api/admin/categories", "POST", { name });
+        if (result.ok) set({ categories: result.data?.categories as Category[] });
+        return { ok: result.ok, message: result.message };
+      },
+
+      // Renombrar o eliminar cambia la categoría de los productos en el
+      // servidor; aquí se refleja lo mismo sin recargar el catálogo.
+      renameCategory: async (from, to) => {
+        const result = await sendJson("/api/admin/categories", "PATCH", { from, to });
+        if (result.ok) {
+          const categories = result.data?.categories as Category[];
+          const target =
+            categories.find((c) => sameCategory(c, to)) ?? to.trim();
+          set((state) => ({
+            categories,
+            products: state.products.map((p) =>
+              sameCategory(p.category, from) ? { ...p, category: target } : p
+            ),
+          }));
+        }
+        return {
+          ok: result.ok,
+          message: result.message,
+          moved: result.data?.moved as number | undefined,
+        };
+      },
+
+      deleteCategory: async (name, moveTo) => {
+        const result = await sendJson("/api/admin/categories", "DELETE", {
+          name,
+          moveTo: moveTo ?? null,
+        });
+        if (result.ok) {
+          const categories = result.data?.categories as Category[];
+          const target = moveTo
+            ? (categories.find((c) => sameCategory(c, moveTo)) ?? moveTo)
+            : null;
+          set((state) => ({
+            categories,
+            products: target
+              ? state.products.map((p) =>
+                  sameCategory(p.category, name) ? { ...p, category: target } : p
+                )
+              : state.products,
+          }));
+        }
+        return {
+          ok: result.ok,
+          message: result.message,
+          moved: result.data?.moved as number | undefined,
+        };
+      },
+
       confirmOrder: (shipping) => {
         const { cart, getCartSubtotal, storeInfo } = get();
         const subtotal = getCartSubtotal();
@@ -476,6 +552,7 @@ export const useStore = create<StoreState>()(
         storeInfo: state.storeInfo,
         siteContent: state.siteContent,
         wheelPrizes: state.wheelPrizes,
+        categories: state.categories,
         hasPlayedWheel: state.hasPlayedWheel,
         wheelEnabled: state.wheelEnabled,
       }),

@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Pagination, PAGE_SIZE } from "@/components/ui/Pagination";
 import { useStore } from "@/store/useStore";
+import { getAllCategories, sameCategory } from "@/lib/categories";
 import { ProductFormModal } from "@/components/admin/ProductFormModal";
 import { BulkImportModal } from "@/components/admin/BulkImportModal";
 
@@ -30,6 +31,13 @@ async function downloadTemplate() {
 export function ProductTable() {
   const products = useStore((s) => s.products);
   const deleteProduct = useStore((s) => s.deleteProduct);
+  const updateProduct = useStore((s) => s.updateProduct);
+  const storedCategories = useStore((s) => s.categories);
+  const categories = useMemo(
+    () => getAllCategories(products, storedCategories),
+    [products, storedCategories]
+  );
+  const [movingId, setMovingId] = useState<string | null>(null);
   const [editing, setEditing] = useState<Product | null>(null);
   const [creating, setCreating] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -102,7 +110,33 @@ export function ProductTable() {
                   <td className="px-4 py-3 font-medium text-forest">
                     {product.name}
                   </td>
-                  <td className="px-4 py-3 text-ink/70">{product.category}</td>
+                  <td className="px-4 py-3 text-ink/70">
+                    <select
+                      value={
+                        categories.find((c) => sameCategory(c, product.category)) ??
+                        product.category
+                      }
+                      disabled={movingId === product.id}
+                      onChange={async (e) => {
+                        setMovingId(product.id);
+                        const result = await updateProduct(product.id, {
+                          category: e.target.value,
+                        });
+                        setMovingId(null);
+                        if (!result.ok) {
+                          alert(result.message ?? "No se pudo cambiar la categoría.");
+                        }
+                      }}
+                      aria-label={`Categoría de ${product.name}`}
+                      className="max-w-48 rounded-lg border border-forest/15 bg-surface px-2 py-1.5 text-sm outline-none focus:border-leaf disabled:opacity-50"
+                    >
+                      {categories.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
                   <td className="px-4 py-3">
                     {product.featured ? (
                       <Badge variant="gold-soft">Sí</Badge>

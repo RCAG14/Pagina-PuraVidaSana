@@ -7,7 +7,7 @@ import { ProductCard } from "@/components/catalog/ProductCard";
 import { ProductFilters } from "@/components/catalog/ProductFilters";
 import { Pagination } from "@/components/ui/Pagination";
 import { useStore } from "@/store/useStore";
-import { getAllCategories } from "@/lib/categories";
+import { getAllCategories, sameCategory } from "@/lib/categories";
 
 const PAGE_SIZE = 12;
 
@@ -16,7 +16,11 @@ export function CatalogView() {
   const searchQuery = useStore((s) => s.searchQuery);
   const setSearchQuery = useStore((s) => s.setSearchQuery);
   const searchParams = useSearchParams();
-  const categories = useMemo(() => getAllCategories(products), [products]);
+  const storedCategories = useStore((s) => s.categories);
+  const categories = useMemo(
+    () => getAllCategories(products, storedCategories),
+    [products, storedCategories]
+  );
 
   const [category, setCategory] = useState<Category | "Todas">("Todas");
   const [search, setSearch] = useState(searchQuery);
@@ -37,7 +41,8 @@ export function CatalogView() {
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim();
     return products.filter((p) => {
-      const matchCat = category === "Todas" || p.category === category;
+      const matchCat =
+        category === "Todas" || sameCategory(p.category, category);
       const matchSearch =
         !q ||
         p.name.toLowerCase().includes(q) ||

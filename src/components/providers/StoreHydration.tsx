@@ -9,13 +9,15 @@ export function StoreHydration({ children }: { children: React.ReactNode }) {
   const fetchProducts = useStore((s) => s.fetchProducts);
   const fetchSiteContent = useStore((s) => s.fetchSiteContent);
   const fetchStoreSettings = useStore((s) => s.fetchStoreSettings);
+  const fetchCategories = useStore((s) => s.fetchCategories);
 
   useEffect(() => {
     setHydrated(true);
     fetchProducts();
     fetchSiteContent();
     fetchStoreSettings();
-  }, [setHydrated, fetchProducts, fetchSiteContent, fetchStoreSettings]);
+    fetchCategories();
+  }, [setHydrated, fetchProducts, fetchSiteContent, fetchStoreSettings, fetchCategories]);
 
   return (
     <>

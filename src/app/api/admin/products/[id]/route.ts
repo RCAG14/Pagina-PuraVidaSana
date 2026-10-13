@@ -4,6 +4,7 @@ import { isAdminAuthenticated } from "@/lib/admin/auth";
 import { deleteLocalProduct, updateLocalProduct } from "@/lib/products-local";
 import { isSupabaseUnreachable } from "@/lib/supabase/errors";
 import { getServiceClient } from "@/lib/supabase/server";
+import { normalizeCategory } from "@/lib/categories";
 
 export const runtime = "nodejs";
 
@@ -23,6 +24,16 @@ export async function PATCH(request: NextRequest, ctx: Params) {
       { ok: false, message: "Datos inválidos." },
       { status: 400 }
     );
+  }
+  if ("category" in updates) {
+    const category = normalizeCategory(updates.category);
+    if (!category) {
+      return NextResponse.json(
+        { ok: false, message: "Categoría inválida." },
+        { status: 400 }
+      );
+    }
+    updates.category = category;
   }
 
   try {

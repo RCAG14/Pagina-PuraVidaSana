@@ -119,3 +119,20 @@ export async function deleteLocalProduct(id: string): Promise<boolean> {
   await writeAll(next);
   return true;
 }
+
+/** Mueve todos los productos de una categoría a otra (sin importar mayúsculas). */
+export async function moveLocalProductsCategory(
+  from: string,
+  to: string
+): Promise<number> {
+  const products = await readAll();
+  const now = new Date().toISOString();
+  let moved = 0;
+  const next = products.map((p) => {
+    if (p.category.toLowerCase() !== from.toLowerCase()) return p;
+    moved++;
+    return { ...p, category: to as Category, updated_at: now };
+  });
+  if (moved) await writeAll(next);
+  return moved;
+}

@@ -9,6 +9,7 @@ import {
   getAllCategories,
   MAX_CATEGORY_LENGTH,
   normalizeCategory,
+  sameCategory,
 } from "@/lib/categories";
 import { normalizeImageUrl } from "@/lib/imageUrl";
 
@@ -23,7 +24,7 @@ interface ProductFormModalProps {
 
 const empty = {
   name: "",
-  category: "Suplementos" as Category,
+  category: "" as Category,
   description: "",
   image: "",
   featured: false,
@@ -41,7 +42,11 @@ export function ProductFormModal({
   const addProduct = useStore((s) => s.addProduct);
   const updateProduct = useStore((s) => s.updateProduct);
   const products = useStore((s) => s.products);
-  const categories = useMemo(() => getAllCategories(products), [products]);
+  const storedCategories = useStore((s) => s.categories);
+  const categories = useMemo(
+    () => getAllCategories(products, storedCategories),
+    [products, storedCategories]
+  );
   const [form, setForm] = useState(empty);
   const [creatingCategory, setCreatingCategory] = useState(false);
   const [newCategory, setNewCategory] = useState("");
@@ -54,7 +59,9 @@ export function ProductFormModal({
     if (mode === "edit" && product) {
       setForm({
         name: product.name,
-        category: product.category,
+        category:
+          categories.find((c) => sameCategory(c, product.category)) ??
+          product.category,
         description: product.description,
         image: product.image,
         featured: !!product.featured,
@@ -63,12 +70,16 @@ export function ProductFormModal({
         images: (product.images ?? []).join(", "),
       });
     } else if (open && mode === "create") {
-      setForm(empty);
+      setForm({ ...empty, category: categories[0] ?? "" });
     }
-    setCreatingCategory(false);
+    // Sin categorías, el formulario pide crear una directamente.
+    setCreatingCategory(open && mode === "create" && categories.length === 0);
     setNewCategory("");
     setUploadError(null);
     setSubmitError(null);
+    // Solo se reinicia al abrir o cambiar de producto, no cuando cambia la
+    // lista de categorías mientras el formulario está abierto.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, product, open]);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
