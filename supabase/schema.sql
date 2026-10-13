@@ -20,7 +20,8 @@ create table if not exists products (
 );
 
 -- Permite categorías personalizadas creadas desde administración.
--- (Si la tabla ya existía con la lista fija de categorías, esto la actualiza.)
+-- (Si la tabla ya existía con la lista fija de categorías, esto la actualiza;
+-- también está suelto en migrations/permitir-categorias-personalizadas.sql.)
 alter table products drop constraint if exists products_category_check;
 alter table products add constraint products_category_check check (length(trim(category)) > 0);
 

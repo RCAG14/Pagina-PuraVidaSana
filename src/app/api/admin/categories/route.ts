@@ -3,7 +3,11 @@ import type { NextRequest } from "next/server";
 import { isAdminAuthenticated } from "@/lib/admin/auth";
 import { readJson, writeJson } from "@/lib/server-data";
 import { listLocalProducts, moveLocalProductsCategory } from "@/lib/products-local";
-import { isSupabaseUnreachable } from "@/lib/supabase/errors";
+import {
+  CATEGORY_CONSTRAINT_MESSAGE,
+  isCategoryConstraintError,
+  isSupabaseUnreachable,
+} from "@/lib/supabase/errors";
 import { getServiceClient } from "@/lib/supabase/server";
 import {
   BASE_CATEGORIES,
@@ -116,7 +120,8 @@ export async function PATCH(request: NextRequest) {
   let moved: number;
   try {
     moved = await moveProducts(from, target);
-  } catch {
+  } catch (err) {
+    if (isCategoryConstraintError(err)) return fail(CATEGORY_CONSTRAINT_MESSAGE);
     return fail("No se pudieron actualizar los productos de la categoría.", 500);
   }
 
@@ -175,7 +180,8 @@ export async function DELETE(request: NextRequest) {
         );
       }
     }
-  } catch {
+  } catch (err) {
+    if (isCategoryConstraintError(err)) return fail(CATEGORY_CONSTRAINT_MESSAGE);
     return fail("No se pudieron actualizar los productos de la categoría.", 500);
   }
 

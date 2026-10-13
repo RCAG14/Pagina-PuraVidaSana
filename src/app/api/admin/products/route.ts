@@ -2,7 +2,11 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { isAdminAuthenticated } from "@/lib/admin/auth";
 import { insertLocalProducts } from "@/lib/products-local";
-import { isSupabaseUnreachable } from "@/lib/supabase/errors";
+import {
+  CATEGORY_CONSTRAINT_MESSAGE,
+  isCategoryConstraintError,
+  isSupabaseUnreachable,
+} from "@/lib/supabase/errors";
 import { getServiceClient } from "@/lib/supabase/server";
 import { normalizeCategory } from "@/lib/categories";
 
@@ -55,6 +59,12 @@ export async function POST(request: NextRequest) {
       if (isSupabaseUnreachable(error)) {
         const [product] = await insertLocalProducts([payload]);
         return NextResponse.json({ ok: true, product });
+      }
+      if (isCategoryConstraintError(error)) {
+        return NextResponse.json(
+          { ok: false, message: CATEGORY_CONSTRAINT_MESSAGE },
+          { status: 400 }
+        );
       }
       return NextResponse.json(
         { ok: false, message: "No se pudo crear el producto." },
